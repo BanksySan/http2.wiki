@@ -21,14 +21,23 @@ http2 &&  (ip.src == 93.184.216.34 || ip.dst == 93.184.216.34)
 
 Wireshark shown me the following communication going back and forth.
 
-| No    | Source          | Destination     | Protocol | Length | Info                                   |
-|-------|-----------------|-----------------|----------|--------|----------------------------------------|
-| `326` | `192.168.1.4`   | `93.184.216.34` | `HTTP2`  | `140`  | `Magic, SETTINGS[0], WINDOW_UPDATE[0]` |
-| `327` | `192.168.1.4`   | `93.184.216.34` | `HTTP2`  | `365`  | `HEADERS[1]: GET /`                    |
-| `343` | `93.184.216.34` | `192.168.1.4`   | `HTTP2`  | `150`  | `WINDOW_UPDATE[0]`                     |
-| `345` | `192.168.1.4`   | `93.184.216.34` | `HTTP2`  | `85`   | `SETTINGS[0]`                          |
-| `346` | `93.184.216.34` | `192.168.1.4`   | `HTTP2`  | `85`   | `SETTINGS[0]`                          |
-| `366` | `192.168.1.4`   | `93.184.216.34` | `HTTP2`  | `163`  | `HEADERS[3]: GET /favicon.ico`         |
+I have the following HTTP/2 captures (from Wireshark).  They're taken from https://example.com.
+
+It clearly shows the Headers stream being requested before the settings have been agreed on though.
+
+| No | Source          | Destination     | Protocol | Length | Info                                   |
+|----|----------------:|----------------:|----------|-------:|:---------------------------------------|
+| 22 | `192.168.1.4`   | `93.184.216.34` | HTTP2    | `140`  | `Magic, SETTINGS[0], WINDOW_UPDATE[0]` |
+| 23 | `192.168.1.4`   | `93.184.216.34` | HTTP2    | `365`  | `HEADERS[1]: GET /`                    |
+| 33 | `93.184.216.34` | `192.168.1.4`   | HTTP2    | `150`  | `WINDOW_UPDATE[0]`                     |
+| 35 | `192.168.1.4`   | `93.184.216.34` | HTTP2    |  `85`  | `SETTINGS[0]`                          |
+| 36 | `93.184.216.34` | `192.168.1.4`   | HTTP2    |  `85`  | `SETTINGS[0]`                          |
+| 37 | `93.184.216.34` | `192.168.1.4`   | HTTP2    | `922`  | `DATA[1]`                              |
+| 41 | `93.184.216.34` | `192.168.1.4`   | HTTP2    | `150`  | `WINDOW_UPDATE[0]`                     |
+| 45 | `192.168.1.4`   | `93.184.216.34` | HTTP2    | `163`  | `HEADERS[3]: GET /favicon.ico`         |
+| 47 | `93.184.216.34` | `192.168.1.4`   | HTTP2    | `853`  | `DATA[3]`                              |
+
+
 
 ## Magic
 
@@ -115,4 +124,5 @@ The server has asked to reduce the size of the three settings we requested and h
 
 ## Receiving the Content
 
-Now that all the preamble is set up we can actually receive the content we requested.  Look at the last message (number `366`) to see this process.
+There are too requests for content made by the browser.  One is the HTML page at example.com (which returns a 200 OK) and the other is the favicon (which returns a 404 Not Found).  These are two seperate requests and so two streams are required (streams, unlike TCP connections, cannot be reused).  Two new streams are created
+
